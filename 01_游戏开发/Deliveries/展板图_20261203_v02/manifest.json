@@ -1,0 +1,15 @@
+{
+  "api": "1.0.0",
+  "name": "交子赶工记 · 四幅展板 v02",
+  "documentAccess": "dynamic-page",
+  "id": "1831245500193217422",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}
