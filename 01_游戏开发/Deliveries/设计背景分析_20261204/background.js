@@ -2,7 +2,11 @@
 async function addBackgroundAnalysis(poster) {
   const title = '设计背景分析';
   const found = poster.children.find(n => n.type === 'FRAME' && n.name === title);
-  if (found) return found;
+  const versionKey = 'jiaoziBackgroundLayout';
+  const version = 'culture-and-play-20261204';
+  const branchNames = ['取材 · 交子文化','取材 · 四川文化','取材 · 游戏化设计'];
+  if (found && found.getPluginData(versionKey) === version &&
+      branchNames.every(name => found.findOne(n => n.name === name))) return found;
 
   const ink='#3A281C', red='#672723', seal='#923325', teal='#256F6B';
   const paper='#FDF4E3', cream='#FBF1DC', straw='#DCC196', tan='#B99868';
@@ -22,11 +26,11 @@ async function addBackgroundAnalysis(poster) {
   // Leave existing work in place if the owner has filled the previously empty bay.
   const obstacles=poster.children.filter(n=>n.visible && n.x<baseX+width && n.x+n.width>baseX && n.width>8 && n.height>8);
   let baseY=preferredY;
-  for (const n of obstacles.slice().sort((a,b)=>a.y-b.y)) {
+  for (const n of (found ? [] : obstacles).slice().sort((a,b)=>a.y-b.y)) {
     if(n.y+n.height+30>baseY && n.y<baseY+height+30) baseY=Math.ceil(n.y+n.height+95);
   }
-  if(baseY+height>poster.height) throw Error('主展板左栏的留白不足，请腾出 2450 × 1360 px 后再运行。');
-  const b=figma.createFrame();poster.appendChild(b);b.name=title;b.resize(width,height);
+  if(!found && baseY+height>poster.height) throw Error('主展板左栏的留白不足，请腾出 2450 × 1360 px 后再运行。');
+  const b=figma.createFrame();poster.appendChild(b);b.name=title+' · 排版中';b.resize(width,height);
   b.x=baseX;b.y=baseY;b.fills=[];b.clipsContent=true;
   function place(parent,n,name,x,y){parent.appendChild(n);n.name=name;n.x=x;n.y=y;return n;}
   function rect(parent,name,x,y,w,h,bg,outline,weight=3){
@@ -73,51 +77,99 @@ async function addBackgroundAnalysis(poster) {
     label(b,title,112,32,150,paper);
     rect(b,'栏头下沿',0,241,2450,5,red);
     rect(b,'图纸',0,309,2450,1000,cream,straw,3);
-    const cols=[[66,'游戏主题'],[541,'设计缘起'],[1001,'设计问题'],[1347,'游戏中的回应']];
-    cols.forEach(([x,txt])=>label(b,txt,x,330,48,seal));
-    rect(b,'表头分隔',53,414,2340,3,straw);
+    const cols=[[56,'游戏主题'],[483,'取材方向'],[882,'代表元素'],[1192,'游戏中的呈现']];
+    cols.forEach(([x,txt])=>label(b,txt,x,329,48,seal));
+    rect(b,'表头分隔',53,407,2340,3,straw);
 
-    const rows=[531,737,943,1149], midA=(rows[0]+rows[1])/2, midB=(rows[2]+rows[3])/2, centre=(midA+midB)/2;
-    const themeX=552,qX=1004,themeSize=222,qSize=166;
-    fork(408,centre,themeX,midA,seal,10);fork(408,centre,themeX,midB,teal,10);
-    rows.forEach((y,i)=>{
-      const col=i<2?seal:teal;
-      fork(themeX+themeSize,i<2?midA:midB,qX,y,col,7);
-      rect(b,'落地连线',qX+qSize,y-4,135,8,col);
-      path(b,'回应箭头',qX+qSize+124,y-16,'M 0 0 L 28 16 L 0 32 Z',null,0,col);
-      if(i<3) rect(b,'图例分隔',1348,y+103,1045,2,straw);
-    });
-
-    const root=square('主题 · 交子赶工记',66,centre,342,'交子','赶工记',92,red,paper,null);
-    rect(root,'印边',13,13,316,316,null,straw,3);
-    square('缘起 · 文化科普',themeX,midA,themeSize,'文化','科普',74,tintRed,red,tan);
-    square('缘起 · 双人协作',themeX,midB,themeSize,'双人','协作',74,tintTeal,teal,'#8CA89B');
-    const rowData=[
-      ['怎样','识票','交子图鉴','辨认钱纹、面额与朱印'],
-      ['怎样','成票','工序入关','抄纸、晾干、刷印、盖印'],
-      ['如何','接力','干纸交接','在水院与印坊之间传纸'],
-      ['如何','留印','搭档合印','两枚头像章记下本局搭档']
+    const rows=[487,629,771,913,1055,1197];
+    const middle=(rows[2]+rows[3])/2;
+    const branchX=481, leafX=881, branchSize=212, leafSize=126, answerX=1192;
+    const lanes=[
+      {name:'交子文化', upper:'交子', lower:'文化', tint:tintRed, ink:red, line:seal, edge:tan},
+      {name:'四川文化', upper:'四川', lower:'文化', tint:'#EFE2C4', ink:'#79502D', line:'#9A693D', edge:'#B99A6D'},
+      {name:'游戏化设计', upper:'游戏化', lower:'设计', tint:tintTeal, ink:teal, line:teal, edge:'#8CA89B'}
     ];
-    rowData.forEach(([first,last,name,caption],i)=>{
-      const cy=rows[i],c=i<2?red:teal;
-      square('问题 · '+first+last,qX,cy,qSize,first,last,52,paper,c,i<2?tan:'#8CA89B');
-      label(b,name,1347,cy-75,76,c);
-      label(b,caption,1352,cy+22,43,ink);
+    const answers=[
+      ['票面','钱纹','交子图鉴','从钱纹、面额和朱印读懂票面'],
+      ['雕版','刷印','印制作坊','在雕版上刷墨，印出交子钱纹'],
+      ['市井','商贸','益州街市','开场长卷铺开北宋蜀地市街'],
+      ['益州','交子务','交子工坊','以益州交子务为游戏场景原型'],
+      ['限时','挑战','订单赶工','三分钟内完成交子订单'],
+      ['双人','协作','干纸交接','水院与印坊接力传纸、制票']
+    ];
+
+    lanes.forEach((lane,i)=>{
+      const a=i*2,cy=(rows[a]+rows[a+1])/2;
+      fork(365,middle,branchX,cy,lane.line,9);
+      fork(branchX+branchSize,cy,leafX,rows[a],lane.line,6);
+      fork(branchX+branchSize,cy,leafX,rows[a+1],lane.line,6);
+      square('取材 · '+lane.name,branchX,cy,branchSize,lane.upper,lane.lower,i===2?61:68,lane.tint,lane.ink,lane.edge);
+      if(i<2) rect(b,'领域分隔',leafX,rows[a+1]+71,1512,3,straw);
+    });
+    const root=square('主题 · 交子赶工记',56,middle,309,'交子','赶工记',83,red,paper,null);
+    rect(root,'印边',13,13,283,283,null,straw,3);
+    answers.forEach(([upper,lower,heading,caption],i)=>{
+      const cy=rows[i],lane=lanes[Math.floor(i/2)];
+      square('元素 · '+upper+lower,leafX,cy,leafSize,upper,lower,lower.length>2?37:47,paper,lane.ink,lane.edge);
+      rect(b,'游戏设计连线',leafX+leafSize,cy-3,131,6,lane.line);
+      path(b,'游戏设计箭头',1131,cy-13,'M 0 0 L 25 13 L 0 26 Z',null,0,lane.line);
+      label(b,heading,answerX,cy-62,63,lane.ink);
+      label(b,caption,answerX+3,cy+16,41,ink);
     });
 
-    // Original design assets illustrate the four answers rather than decorating the page edges.
-    await art(b,'8:226','图鉴 · 交子票面',2004,rows[0]-89,335,178);
-    await art(b,'10:626','竹帘',1959,rows[1]-72,124,144);
-    await art(b,'37:1287','雕版',2090,rows[1]-78,125,156);
-    await art(b,'37:1286','朱印台',2221,rows[1]-72,139,144);
-    await art(b,'35:1220','水獭头像',1977,rows[2]-59,118,118);
-    await art(b,'35:1216','熊猫头像',2250,rows[2]-59,118,118);
-    rect(b,'传递的干纸',2120,rows[2]-54,80,108,paper,tan,3);
-    rect(b,'交接方向',2198,rows[2]-4,31,8,teal);
-    path(b,'交接箭头',2227,rows[2]-12,'M 0 0 L 20 12 L 0 24 Z',null,0,teal);
-    await art(b,'15:864','票面印记一',2028,rows[3]-68,143,136);
-    await art(b,'15:871','票面印记二',2181,rows[3]-68,143,136);
-    return b;
+    // Use illustrations already present in the game poster, one example per leaf.
+    await art(b,'8:226','交子票面',1966,rows[0]-61,365,122);
+    await art(b,'37:1287','钱纹雕版',2020,rows[1]-56,138,112);
+    await art(b,'37:1286','盖印工位',2171,rows[1]-56,156,112);
+    await art(b,'83:391','益州街市原画',1941,rows[2]-61,417,122);
+    await art(b,'37:1288','交子铺原画',2021,rows[3]-60,261,120);
+
+    rect(b,'订单签',1976,rows[4]-44,345,88,tintTeal,'#8CA89B',3);
+    const timing=label(b,'首关 180 秒',0,rows[4]-35,49,teal);
+    timing.x=1976+(345-timing.width)/2;
+
+    await art(b,'35:1220','水院搭档',1955,rows[5]-50,100,100);
+    rect(b,'干纸样张',2091,rows[5]-39,65,78,paper,tan,3);
+    rect(b,'交接方向',2159,rows[5]-3,56,6,teal);
+    path(b,'递纸箭头',2202,rows[5]-11,'M 0 0 L 20 11 L 0 22 Z',null,0,teal);
+    await art(b,'35:1216','印坊搭档',2241,rows[5]-50,100,100);
+
+    if(!found){
+      b.setPluginData(versionKey,version);
+      b.name=title;
+      return b;
+    }
+    // Build the replacement completely before touching the live frame. Its ID,
+    // position and size survive the update, including user scaling and placement.
+    const oldLayers=found.children.slice();
+    const oldPositions=oldLayers.map(n=>({x:n.x,y:n.y}));
+    const previousVersion=found.getPluginData(versionKey);
+    const backup=figma.createFrame();
+    poster.appendChild(backup);
+    backup.visible=false;
+    try{
+      const scale=Math.min(found.width/width,found.height/height);
+      if(Math.abs(scale-1)>0.0001) b.rescale(scale);
+      found.appendChild(b);
+      b.name='文化与游戏取材';
+      b.x=(found.width-b.width)/2;
+      b.y=(found.height-b.height)/2;
+      oldLayers.forEach(n=>backup.appendChild(n));
+      found.setPluginData(versionKey,version);
+      backup.remove();
+      return found;
+    } catch(error) {
+      oldLayers.forEach((n,index)=>{
+        if(n.parent===backup){
+          found.insertChild(index,n);
+          n.x=oldPositions[index].x;
+          n.y=oldPositions[index].y;
+        }
+      });
+      if(!backup.removed)backup.remove();
+      found.setPluginData(versionKey,previousVersion);
+      throw error;
+    }
   } catch(e) {
     if(!b.removed)b.remove();
     throw e;
